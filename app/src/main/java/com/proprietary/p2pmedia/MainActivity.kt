@@ -56,7 +56,6 @@ fun MediaPlatformApp() {
                 screen = "Movie Details"
             }
         )
-
         "Newly Added" -> NewlyAddedScreen(
             onBack = { screen = "Home" },
             onMovieSelected = {
@@ -64,13 +63,11 @@ fun MediaPlatformApp() {
                 screen = "Movie Details"
             }
         )
-
         "Movie Details" -> selectedMovie?.let { movie ->
             MovieDetailsScreen(movie) {
                 screen = "Discover Movies"
             }
         } ?: HomeScreen { screen = it }
-
         else -> HomeScreen { screen = it }
     }
 }
@@ -115,7 +112,6 @@ fun DiscoverMoviesScreen(
     onMovieSelected: (Movie) -> Unit
 ) {
     val repository = remember { SampleMovieCatalogRepository() }
-
     var searchText by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf("All Movies") }
     var movies by remember { mutableStateOf<List<Movie>>(emptyList()) }
@@ -136,7 +132,6 @@ fun DiscoverMoviesScreen(
             is CatalogResult.Success -> movies = result.page.results
             is CatalogResult.Failure -> movies = emptyList()
         }
-
         loading = false
     }
 
@@ -175,10 +170,7 @@ fun DiscoverMoviesScreen(
             singleLine = true
         )
 
-        Text(
-            "Browse Categories",
-            style = MaterialTheme.typography.titleMedium
-        )
+        Text("Browse Categories", style = MaterialTheme.typography.titleMedium)
 
         Row(
             modifier = Modifier.horizontalScroll(rememberScrollState()),
@@ -195,17 +187,13 @@ fun DiscoverMoviesScreen(
 
         HorizontalDivider()
 
-        Text(
-            "Movie Catalog",
-            style = MaterialTheme.typography.titleLarge
-        )
+        Text("Movie Catalog", style = MaterialTheme.typography.titleLarge)
 
         when {
             loading -> CircularProgressIndicator()
             movies.isEmpty() -> Text("No matching movies found.")
             else -> {
                 Text("${movies.size} movies found.")
-
                 movies.forEach { movie ->
                     MovieCard(movie) {
                         onMovieSelected(movie)
@@ -232,7 +220,7 @@ fun NewlyAddedScreen(
     LaunchedEffect(Unit) {
         val result = repository.search(MovieSearchRequest())
         if (result is CatalogResult.Success) {
-            movies = result.page.results.reversed()
+            movies = result.page.results.sortedByDescending { it.platformAddedAt }
         }
     }
 
@@ -262,7 +250,7 @@ fun NewlyAddedScreen(
         }
 
         Text(
-            "Platform addition timestamps and live catalog updates will be connected in a later development phase.",
+            "Sample entries are sorted by their platform addition timestamps. Live catalog updates will be connected later.",
             style = MaterialTheme.typography.bodySmall
         )
     }
@@ -298,24 +286,20 @@ fun MovieCard(movie: Movie, onClick: () -> Unit) {
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
-
                 Text(
                     movie.releaseYear?.toString() ?: "Year unavailable",
                     style = MaterialTheme.typography.labelMedium
                 )
-
                 Text(
                     movie.overview ?: "No description available.",
                     style = MaterialTheme.typography.bodySmall,
                     maxLines = 4
                 )
-
                 Text(
                     movie.genres.joinToString(" • "),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary
                 )
-
                 Text(
                     "View Details →",
                     style = MaterialTheme.typography.labelLarge,
@@ -448,10 +432,7 @@ fun MovieDetailsScreen(
 
         HorizontalDivider()
 
-        Text(
-            "Movie Description",
-            style = MaterialTheme.typography.titleLarge
-        )
+        Text("Movie Description", style = MaterialTheme.typography.titleLarge)
 
         Text(
             movie.overview ?: "No description available.",
@@ -460,11 +441,7 @@ fun MovieDetailsScreen(
 
         HorizontalDivider()
 
-        Text(
-            "Catalog Information",
-            style = MaterialTheme.typography.titleLarge
-        )
-
+        Text("Catalog Information", style = MaterialTheme.typography.titleLarge)
         Text("Catalog provider: ${movie.providerId}")
         Text("Catalog ID: ${movie.id}")
         Text("Artwork: Original locally generated sample design")
@@ -474,10 +451,7 @@ fun MovieDetailsScreen(
                 modifier = Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(
-                    "Availability",
-                    style = MaterialTheme.typography.titleMedium
-                )
+                Text("Availability", style = MaterialTheme.typography.titleMedium)
                 Text("Catalog entry: Available")
                 Text("Peer sources: Not connected yet")
                 Text("Streaming: Not connected yet")
