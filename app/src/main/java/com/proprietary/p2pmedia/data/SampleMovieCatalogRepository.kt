@@ -1,3 +1,4 @@
+
 package com.proprietary.p2pmedia.data
 
 class SampleMovieCatalogRepository : MovieCatalogRepository {
@@ -10,7 +11,8 @@ class SampleMovieCatalogRepository : MovieCatalogRepository {
             releaseYear = 2026,
             posterUrl = null,
             genres = listOf("Science Fiction", "Adventure"),
-            providerId = "local-sample"
+            providerId = "local-sample",
+            platformAddedAt = 1767139200000L
         ),
         Movie(
             id = "sample-002",
@@ -19,7 +21,8 @@ class SampleMovieCatalogRepository : MovieCatalogRepository {
             releaseYear = 2025,
             posterUrl = null,
             genres = listOf("Action", "Thriller"),
-            providerId = "local-sample"
+            providerId = "local-sample",
+            platformAddedAt = 1767225600000L
         ),
         Movie(
             id = "sample-003",
@@ -28,7 +31,8 @@ class SampleMovieCatalogRepository : MovieCatalogRepository {
             releaseYear = 2024,
             posterUrl = null,
             genres = listOf("Drama", "Family"),
-            providerId = "local-sample"
+            providerId = "local-sample",
+            platformAddedAt = 1767312000000L
         ),
         Movie(
             id = "sample-004",
@@ -37,7 +41,8 @@ class SampleMovieCatalogRepository : MovieCatalogRepository {
             releaseYear = 2026,
             posterUrl = null,
             genres = listOf("Comedy", "Adventure"),
-            providerId = "local-sample"
+            providerId = "local-sample",
+            platformAddedAt = 1767398400000L
         ),
         Movie(
             id = "sample-005",
@@ -46,7 +51,8 @@ class SampleMovieCatalogRepository : MovieCatalogRepository {
             releaseYear = 2025,
             posterUrl = null,
             genres = listOf("Documentary", "Adventure"),
-            providerId = "local-sample"
+            providerId = "local-sample",
+            platformAddedAt = 1767484800000L
         ),
         Movie(
             id = "sample-006",
@@ -55,7 +61,8 @@ class SampleMovieCatalogRepository : MovieCatalogRepository {
             releaseYear = 2026,
             posterUrl = null,
             genres = listOf("Science Fiction", "Drama"),
-            providerId = "local-sample"
+            providerId = "local-sample",
+            platformAddedAt = 1767571200000L
         )
     )
 
@@ -113,3 +120,4 @@ class SampleMovieCatalogRepository : MovieCatalogRepository {
         }
     }
 }
+
