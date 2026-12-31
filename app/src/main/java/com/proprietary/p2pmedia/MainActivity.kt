@@ -35,11 +35,24 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun MediaPlatformApp() {
     var screen by remember { mutableStateOf("Home") }
+    var selectedMovie by remember { mutableStateOf<Movie?>(null) }
 
     when (screen) {
-        "Discover Movies" -> DiscoverMoviesScreen {
-            screen = "Home"
-        }
+        "Discover Movies" -> DiscoverMoviesScreen(
+            onBack = { screen = "Home" },
+            onMovieSelected = {
+                selectedMovie = it
+                screen = "Movie Details"
+            }
+        )
+
+        "Movie Details" -> selectedMovie?.let { movie ->
+            MovieDetailsScreen(
+                movie = movie,
+                onBack = { screen = "Discover Movies" }
+            )
+        } ?: HomeScreen { screen = it }
+
         else -> HomeScreen { selected ->
             screen = selected
         }
@@ -77,7 +90,10 @@ fun HomeScreen(onSelect: (String) -> Unit) {
 }
 
 @Composable
-fun DiscoverMoviesScreen(onBack: () -> Unit) {
+fun DiscoverMoviesScreen(
+    onBack: () -> Unit,
+    onMovieSelected: (Movie) -> Unit
+) {
     val repository = remember { SampleMovieCatalogRepository() }
 
     var searchText by remember { mutableStateOf("") }
@@ -196,7 +212,9 @@ fun DiscoverMoviesScreen(onBack: () -> Unit) {
                 Text("${movies.size} movies found.")
 
                 movies.forEach { movie ->
-                    MovieCard(movie)
+                    MovieCard(movie) {
+                        onMovieSelected(movie)
+                    }
                 }
             }
         }
@@ -209,8 +227,12 @@ fun DiscoverMoviesScreen(onBack: () -> Unit) {
 }
 
 @Composable
-fun MovieCard(movie: Movie) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+fun MovieCard(movie: Movie, onClick: () -> Unit) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() }
+    ) {
         Column(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -236,9 +258,85 @@ fun MovieCard(movie: Movie) {
             )
 
             Text(
-                "Sample catalog entry",
-                style = MaterialTheme.typography.bodySmall
+                "Tap to view movie details →",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary
             )
+        }
+    }
+}
+
+@Composable
+fun MovieDetailsScreen(
+    movie: Movie,
+    onBack: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        TextButton(onClick = onBack) {
+            Text("← Back to Movie Catalog")
+        }
+
+        Text(
+            movie.title,
+            style = MaterialTheme.typography.headlineLarge
+        )
+
+        Text(
+            movie.releaseYear?.toString() ?: "Release year unavailable",
+            style = MaterialTheme.typography.titleMedium
+        )
+
+        HorizontalDivider()
+
+        Text(
+            "Movie Description",
+            style = MaterialTheme.typography.titleLarge
+        )
+
+        Text(
+            movie.overview ?: "No description available.",
+            style = MaterialTheme.typography.bodyLarge
+        )
+
+        Text(
+            "Genres",
+            style = MaterialTheme.typography.titleLarge
+        )
+
+        Text(
+            movie.genres.joinToString(" • ").ifBlank {
+                "Genres not available"
+            },
+            style = MaterialTheme.typography.bodyLarge
+        )
+
+        HorizontalDivider()
+
+        Text(
+            "Catalog Information",
+            style = MaterialTheme.typography.titleLarge
+        )
+
+        Text("Catalog provider: ${movie.providerId}")
+
+        Text(
+            "This is a development sample record. Streaming and peer availability are not connected yet.",
+            style = MaterialTheme.typography.bodyMedium
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Button(
+            onClick = onBack,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Return to Movies")
         }
     }
 }
