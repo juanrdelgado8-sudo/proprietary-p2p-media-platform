@@ -3,13 +3,23 @@ package com.proprietary.p2pmedia
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.proprietary.p2pmedia.data.CatalogResult
 import com.proprietary.p2pmedia.data.Movie
@@ -46,16 +56,21 @@ fun MediaPlatformApp() {
             }
         )
 
+        "Newly Added" -> NewlyAddedScreen(
+            onBack = { screen = "Home" },
+            onMovieSelected = {
+                selectedMovie = it
+                screen = "Movie Details"
+            }
+        )
+
         "Movie Details" -> selectedMovie?.let { movie ->
-            MovieDetailsScreen(
-                movie = movie,
-                onBack = { screen = "Discover Movies" }
-            )
+            MovieDetailsScreen(movie) {
+                screen = "Discover Movies"
+            }
         } ?: HomeScreen { screen = it }
 
-        else -> HomeScreen { selected ->
-            screen = selected
-        }
+        else -> HomeScreen { screen = it }
     }
 }
 
@@ -68,7 +83,11 @@ fun HomeScreen(onSelect: (String) -> Unit) {
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Text("P2P Media", style = MaterialTheme.typography.headlineLarge)
+        Text(
+            "P2P Media",
+            style = MaterialTheme.typography.headlineLarge,
+            fontWeight = FontWeight.Bold
+        )
         Text("Discover, organize, and share authorized media.")
 
         FeatureCard("Discover Movies", "Explore the movie catalog.") {
@@ -100,36 +119,21 @@ fun DiscoverMoviesScreen(
     var selectedCategory by remember { mutableStateOf("All Movies") }
     var movies by remember { mutableStateOf<List<Movie>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(searchText, selectedCategory) {
         loading = true
-        errorMessage = null
+        val genre = selectedCategory.takeUnless { it == "All Movies" }
 
-        try {
-            val genre = selectedCategory.takeUnless {
-                it == "All Movies"
-            }
-
-            when (
-                val result = repository.search(
-                    MovieSearchRequest(
-                        query = searchText,
-                        genre = genre
-                    )
+        when (
+            val result = repository.search(
+                MovieSearchRequest(
+                    query = searchText,
+                    genre = genre
                 )
-            ) {
-                is CatalogResult.Success -> {
-                    movies = result.page.results
-                }
-                is CatalogResult.Failure -> {
-                    movies = emptyList()
-                    errorMessage = "The movie catalog could not be loaded."
-                }
-            }
-        } catch (exception: Exception) {
-            movies = emptyList()
-            errorMessage = "Unable to load sample movies."
+            )
+        ) {
+            is CatalogResult.Success -> movies = result.page.results
+            is CatalogResult.Failure -> movies = emptyList()
         }
 
         loading = false
@@ -148,7 +152,7 @@ fun DiscoverMoviesScreen(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(20.dp),
+            .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         TextButton(onClick = onBack) {
@@ -157,10 +161,9 @@ fun DiscoverMoviesScreen(
 
         Text(
             "Discover Movies",
-            style = MaterialTheme.typography.headlineLarge
+            style = MaterialTheme.typography.headlineLarge,
+            fontWeight = FontWeight.Bold
         )
-
-        Text("Browse the platform's local sample catalog.")
 
         OutlinedTextField(
             value = searchText,
@@ -176,12 +179,17 @@ fun DiscoverMoviesScreen(
             style = MaterialTheme.typography.titleMedium
         )
 
-        categories.forEach { category ->
-            FilterChip(
-                selected = selectedCategory == category,
-                onClick = { selectedCategory = category },
-                label = { Text(category) }
-            )
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            categories.forEach { category ->
+                FilterChip(
+                    selected = selectedCategory == category,
+                    onClick = { selectedCategory = category },
+                    label = { Text(category) }
+                )
+            }
         }
 
         HorizontalDivider()
@@ -192,22 +200,8 @@ fun DiscoverMoviesScreen(
         )
 
         when {
-            loading -> {
-                CircularProgressIndicator()
-                Text("Loading movies...")
-            }
-
-            errorMessage != null -> {
-                Text(
-                    errorMessage ?: "",
-                    color = MaterialTheme.colorScheme.error
-                )
-            }
-
-            movies.isEmpty() -> {
-                Text("No matching movies found.")
-            }
-
+            loading -> CircularProgressIndicator()
+            movies.isEmpty() -> Text("No matching movies found.")
             else -> {
                 Text("${movies.size} movies found.")
 
@@ -220,7 +214,54 @@ fun DiscoverMoviesScreen(
         }
 
         Text(
-            "These fictional sample records are for development and testing.",
+            "Fictional sample records for development and testing.",
+            style = MaterialTheme.typography.bodySmall
+        )
+    }
+}
+
+@Composable
+fun NewlyAddedScreen(
+    onBack: () -> Unit,
+    onMovieSelected: (Movie) -> Unit
+) {
+    val repository = remember { SampleMovieCatalogRepository() }
+    var movies by remember { mutableStateOf<List<Movie>>(emptyList()) }
+
+    LaunchedEffect(Unit) {
+        val result = repository.search(MovieSearchRequest())
+        if (result is CatalogResult.Success) {
+            movies = result.page.results.reversed()
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        TextButton(onClick = onBack) {
+            Text("← Back")
+        }
+
+        Text(
+            "Newly Added",
+            style = MaterialTheme.typography.headlineLarge,
+            fontWeight = FontWeight.Bold
+        )
+
+        Text("Recently added sample entries in this development catalog.")
+
+        movies.forEach { movie ->
+            MovieCard(movie) {
+                onMovieSelected(movie)
+            }
+        }
+
+        Text(
+            "Platform addition timestamps and live catalog updates will be connected in a later development phase.",
             style = MaterialTheme.typography.bodySmall
         )
     }
@@ -231,36 +272,136 @@ fun MovieCard(movie: Movie, onClick: () -> Unit) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onClick() }
+            .clickable { onClick() },
+        shape = RoundedCornerShape(16.dp)
     ) {
+        Row(
+            modifier = Modifier.padding(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            MovieArtwork(
+                movie = movie,
+                modifier = Modifier
+                    .width(108.dp)
+                    .height(150.dp)
+            )
+
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .align(Alignment.CenterVertically),
+                verticalArrangement = Arrangement.spacedBy(7.dp)
+            ) {
+                Text(
+                    movie.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+
+                Text(
+                    movie.releaseYear?.toString() ?: "Year unavailable",
+                    style = MaterialTheme.typography.labelMedium
+                )
+
+                Text(
+                    movie.overview ?: "No description available.",
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 4
+                )
+
+                Text(
+                    movie.genres.joinToString(" • "),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+
+                Text(
+                    "View Details →",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun MovieArtwork(
+    movie: Movie,
+    modifier: Modifier = Modifier
+) {
+    val palettes = listOf(
+        listOf(Color(0xFF071B38), Color(0xFF167C9B)),
+        listOf(Color(0xFF210D36), Color(0xFF9B315D)),
+        listOf(Color(0xFF254A37), Color(0xFFB18A54)),
+        listOf(Color(0xFF49301D), Color(0xFFE49B43)),
+        listOf(Color(0xFF063C50), Color(0xFF26A5A1)),
+        listOf(Color(0xFF211D50), Color(0xFF7168BC))
+    )
+
+    val palette = palettes[
+        movie.id.filter { it.isDigit() }.toIntOrNull()?.minus(1)
+            ?.mod(palettes.size) ?: 0
+    ]
+
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(
+                Brush.verticalGradient(palette)
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val centerX = size.width / 2
+            val centerY = size.height * 0.42f
+
+            drawCircle(
+                color = Color.White.copy(alpha = 0.16f),
+                radius = size.width * 0.31f,
+                center = androidx.compose.ui.geometry.Offset(centerX, centerY),
+                style = Stroke(width = 2.dp.toPx())
+            )
+
+            drawCircle(
+                color = Color.White.copy(alpha = 0.22f),
+                radius = size.width * 0.20f,
+                center = androidx.compose.ui.geometry.Offset(centerX, centerY)
+            )
+
+            drawLine(
+                color = Color.White.copy(alpha = 0.35f),
+                start = androidx.compose.ui.geometry.Offset(
+                    size.width * 0.12f,
+                    size.height * 0.76f
+                ),
+                end = androidx.compose.ui.geometry.Offset(
+                    size.width * 0.88f,
+                    size.height * 0.76f
+                ),
+                strokeWidth = 1.dp.toPx()
+            )
+        }
+
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .background(Color.Black.copy(alpha = 0.38f))
+                .padding(7.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                movie.title,
-                style = MaterialTheme.typography.titleLarge
+                movie.title.uppercase(),
+                color = Color.White,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                maxLines = 3
             )
-
             Text(
-                movie.releaseYear?.toString() ?: "Year unavailable",
-                style = MaterialTheme.typography.labelMedium
-            )
-
-            Text(
-                movie.overview ?: "No description available.",
-                style = MaterialTheme.typography.bodyMedium
-            )
-
-            Text(
-                movie.genres.joinToString(" • "),
-                style = MaterialTheme.typography.labelMedium
-            )
-
-            Text(
-                "Tap to view movie details →",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary
+                "ORIGINAL SAMPLE ART",
+                color = Color.White.copy(alpha = 0.75f),
+                style = MaterialTheme.typography.labelSmall
             )
         }
     }
@@ -275,21 +416,35 @@ fun MovieDetailsScreen(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(20.dp),
+            .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         TextButton(onClick = onBack) {
-            Text("← Back to Movie Catalog")
+            Text("← Back to Movies")
         }
+
+        MovieArtwork(
+            movie = movie,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(310.dp)
+        )
 
         Text(
             movie.title,
-            style = MaterialTheme.typography.headlineLarge
+            style = MaterialTheme.typography.headlineLarge,
+            fontWeight = FontWeight.Bold
         )
 
         Text(
             movie.releaseYear?.toString() ?: "Release year unavailable",
             style = MaterialTheme.typography.titleMedium
+        )
+
+        Text(
+            movie.genres.joinToString("  •  "),
+            color = MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.labelLarge
         )
 
         HorizontalDivider()
@@ -304,18 +459,6 @@ fun MovieDetailsScreen(
             style = MaterialTheme.typography.bodyLarge
         )
 
-        Text(
-            "Genres",
-            style = MaterialTheme.typography.titleLarge
-        )
-
-        Text(
-            movie.genres.joinToString(" • ").ifBlank {
-                "Genres not available"
-            },
-            style = MaterialTheme.typography.bodyLarge
-        )
-
         HorizontalDivider()
 
         Text(
@@ -324,13 +467,26 @@ fun MovieDetailsScreen(
         )
 
         Text("Catalog provider: ${movie.providerId}")
+        Text("Catalog ID: ${movie.id}")
+        Text("Artwork: Original locally generated sample design")
 
-        Text(
-            "This is a development sample record. Streaming and peer availability are not connected yet.",
-            style = MaterialTheme.typography.bodyMedium
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
+        Card(
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    "Availability",
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Text("Catalog entry: Available")
+                Text("Peer sources: Not connected yet")
+                Text("Streaming: Not connected yet")
+                Text("Downloads: Not connected yet")
+            }
+        }
 
         Button(
             onClick = onBack,
@@ -350,13 +506,18 @@ fun FeatureCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onClick() }
+            .clickable { onClick() },
+        shape = RoundedCornerShape(16.dp)
     ) {
         Column(
             modifier = Modifier.padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(
+                title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
             Text(description, style = MaterialTheme.typography.bodyMedium)
         }
     }
