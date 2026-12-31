@@ -1,3 +1,4 @@
+
 package com.proprietary.p2pmedia.data
 
 data class Movie(
@@ -9,7 +10,8 @@ data class Movie(
     val genres: List<String>,
     val providerId: String,
     val attributionText: String? = null,
-    val attributionUrl: String? = null
+    val attributionUrl: String? = null,
+    val platformAddedAt: Long = 0L
 )
 
 data class MovieSearchRequest(
