@@ -3,31 +3,25 @@ package com.proprietary.p2pmedia
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
         setContent {
             MaterialTheme {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    MediaPlatformHome()
+                    MediaPlatformApp()
                 }
             }
         }
@@ -35,71 +29,157 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun MediaPlatformHome() {
+fun MediaPlatformApp() {
+    var screen by remember { mutableStateOf("Home") }
+
+    when (screen) {
+        "Discover Movies" -> DiscoverMoviesScreen {
+            screen = "Home"
+        }
+        else -> HomeScreen { selected ->
+            screen = selected
+        }
+    }
+}
+
+@Composable
+fun HomeScreen(onSelect: (String) -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        Text("P2P Media", style = MaterialTheme.typography.headlineLarge)
+        Text("Discover, organize, and share authorized media.")
+
+        FeatureCard("Discover Movies", "Explore the movie catalog.") {
+            onSelect("Discover Movies")
+        }
+        FeatureCard("Newly Added", "See movies recently added to the platform.") {
+            onSelect("Newly Added")
+        }
+        FeatureCard("My Media", "Manage files you choose to share.") {
+            onSelect("My Media")
+        }
+        FeatureCard("Transfers", "View incoming and outgoing transfers.") {
+            onSelect("Transfers")
+        }
+        FeatureCard("Connected Devices", "Manage nearby and internet peers.") {
+            onSelect("Connected Devices")
+        }
+    }
+}
+
+@Composable
+fun DiscoverMoviesScreen(onBack: () -> Unit) {
+    var searchText by remember { mutableStateOf("") }
+    var selectedCategory by remember { mutableStateOf("All Movies") }
+
+    val categories = listOf(
+        "All Movies",
+        "Action",
+        "Comedy",
+        "Drama",
+        "Science Fiction",
+        "Documentary"
+    )
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        TextButton(onClick = onBack) {
+            Text("← Back")
+        }
+
         Text(
-            text = "P2P Media",
+            "Discover Movies",
             style = MaterialTheme.typography.headlineLarge
         )
 
         Text(
-            text = "Discover, organize, and share authorized media.",
+            "Find movies available through the platform's catalog.",
             style = MaterialTheme.typography.bodyLarge
         )
 
-        FeatureCard(
-            title = "Discover Movies",
-            description = "Explore the platform's movie catalog."
+        OutlinedTextField(
+            value = searchText,
+            onValueChange = { searchText = it },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("Search movies") },
+            placeholder = { Text("Enter a movie title") },
+            singleLine = true
         )
 
-        FeatureCard(
-            title = "Newly Added",
-            description = "See movies newly available from platform peers."
+        Text("Browse Categories", style = MaterialTheme.typography.titleMedium)
+
+        categories.forEach { category ->
+            FilterChip(
+                selected = selectedCategory == category,
+                onClick = { selectedCategory = category },
+                label = { Text(category) }
+            )
+        }
+
+        HorizontalDivider()
+
+        Text(
+            "Movie Catalog",
+            style = MaterialTheme.typography.titleLarge
         )
 
-        FeatureCard(
-            title = "My Media",
-            description = "Manage files you choose to share."
-        )
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier.padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    "Catalog connection required",
+                    style = MaterialTheme.typography.titleMedium
+                )
 
-        FeatureCard(
-            title = "Transfers",
-            description = "View your incoming and outgoing transfers."
-        )
+                Text(
+                    "The discovery screen is ready. " +
+                    "The next development step is connecting a movie metadata " +
+                    "provider so searches, movie details, posters, and catalog " +
+                    "results can load."
+                )
 
-        FeatureCard(
-            title = "Connected Devices",
-            description = "Prepare for nearby and internet peer connections."
-        )
+                Text(
+                    "Selected category: $selectedCategory",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+
+                if (searchText.isNotBlank()) {
+                    Text("Search: $searchText")
+                }
+            }
+        }
     }
 }
 
 @Composable
 fun FeatureCard(
     title: String,
-    description: String
+    description: String,
+    onClick: () -> Unit
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() }
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium
-            )
-
-            Text(
-                text = description,
-                style = MaterialTheme.typography.bodyMedium
-            )
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(description, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }
