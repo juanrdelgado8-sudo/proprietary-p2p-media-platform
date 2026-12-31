@@ -1,4 +1,3 @@
-
 package com.proprietary.p2pmedia.data
 
 data class Movie(
